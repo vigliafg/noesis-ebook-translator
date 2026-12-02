@@ -376,11 +376,11 @@ GitHub Pages da `.github/workflows/docs.yml`.
 > testi/tabelle/immagini) vanno rispecchiate con
 > `tools/sync_from_desktop.py` nel repo engine.
 
-## Release e packaging (0.10.0)
+## Release e packaging (0.11.0)
 
 - **Versione app ≠ versione motore**: `APP_VERSION` in
   `noesis_ebook_translator/__init__.py` è la versione della release (tag
-  `v0.10.0`); la tupla `version = (2, 4, 2)` resta quella del motore verbatim e
+  `v0.11.0`); la tupla `version = (2, 4, 2)` resta quella del motore verbatim e
   guida migrazioni/cache/User-Agent. Non allineare l'una all'altra.
 - **PyInstaller `--onedir`** con `packaging/app.spec` (committato; `.gitignore`
   ha la negazione `!packaging/*.spec`). Non tornare a `--onefile`: QtWebEngine
@@ -393,7 +393,7 @@ GitHub Pages da `.github/workflows/docs.yml`.
   `--self-test`/`--self-test-reader` sugli artefatti e **pubblica
   automaticamente** la release (convenzione di `noesis-pdf-cloner`: nome = tag,
   asset senza versione nel nome, note generate da GitHub, niente draft). Per la
-  0.10.0 l'unico tag ammesso è `v$APP_VERSION` (nessuna release candidate);
+  0.11.0 l'unico tag ammesso è `v$APP_VERSION` (nessuna release candidate);
   `workflow_dispatch` non pubblica mai.
 - `docs/RELEASE.md` è la checklist di go/no-go (matrice manuale Windows/macOS/
   Linux, limiti della build non firmata). `THIRD_PARTY_NOTICES.md` e `LICENSES/`

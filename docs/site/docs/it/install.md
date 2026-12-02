@@ -1,6 +1,7 @@
 # Installazione
 
-La prima release pubblica è la **0.10.0**. Scarica il file per la tua
+La prima release pubblica è stata la **0.10.0**; l'ultima è la **0.11.0**.
+Scarica il file per la tua
 piattaforma da [GitHub Releases](https://github.com/vigliafg/noesis-ebook-translator/releases).
 
 | Piattaforma | File |
@@ -53,7 +54,7 @@ vuoi ripartire da zero.
 
 ## Versioni
 
-La versione dell'**app** (0.10.0) è separata da quella del **motore** verbatim
+La versione dell'**app** (0.11.0) è separata da quella del **motore** verbatim
 (v2.4.2). Le vedi entrambe in **Info → About**. La versione del motore guida le
 migrazioni della configurazione e i metadati della cache e non cambia con le
 release dell'app.

@@ -166,6 +166,100 @@ class TestReasoningDefaults(unittest.TestCase):
             config.set("translate_reasoning", False)
             config.commit()
 
+    def test_mandatory_reasoning_models_keep_reasoning_on(self):
+        """gpt-oss/o1/deepseek-reasoner answer 400 to a disable request.
+
+        The batch phase and the run defaults must both use the cheapest
+        *valid* switch instead of ``{"enabled": false}``.
+        """
+        import json
+
+        from noesis_ebook_translator.engines.openrouter import (
+            OpenRouterTranslate)
+
+        config = get_config()
+        previous = config.get("translate_reasoning")
+        saved = dict(OpenRouterTranslate.config)
+        config.set("translate_reasoning", False)
+        config.commit()
+        try:
+            OpenRouterTranslate.set_config({
+                "api_keys": ["k"], "model": "openai/gpt-oss-120b"})
+            translator = OpenRouterTranslate()
+            translator.set_source_lang("English")
+            translator.set_target_lang("Italian")
+            self.assertEqual(translator.reasoning_off(), {"effort": "low"})
+            book._apply_translation_defaults(translator)
+            self.assertEqual(translator.reasoning, {"effort": "low"})
+            body = json.loads(translator.get_body("hello"))
+            self.assertEqual(body["reasoning"], {"effort": "low"})
+            self.assertEqual(body["reasoning_effort"], "low")
+
+            # A model without the constraint keeps the plain disable.
+            OpenRouterTranslate.set_config({
+                "api_keys": ["k"], "model": "deepseek/deepseek-chat"})
+            translator = OpenRouterTranslate()
+            translator.set_source_lang("English")
+            translator.set_target_lang("Italian")
+            self.assertEqual(translator.reasoning_off(), {"enabled": False})
+        finally:
+            OpenRouterTranslate.set_config(saved)
+            config.set("translate_reasoning", previous)
+            config.commit()
+
+    def test_parallel_setting_reaches_headless_runs(self):
+        """CLI/agent runs pass through ``translate_epub``, not ``main.py``.
+
+        They used to ignore ``translate_parallel`` and keep the engine's own
+        concurrency (one batch at a time on OpenRouter).
+        """
+        config = get_config()
+        saved = {key: config.get(key) for key in
+                 ("translate_sequential", "translate_parallel")}
+
+        class Dummy:
+            concurrency_limit = 1
+            request_interval = 20.0
+            config: dict = {}
+
+        try:
+            config.set("translate_sequential", False)
+            config.set("translate_parallel", 6)
+            config.commit()
+            dummy = Dummy()
+            book._configure_translator(dummy)
+            self.assertEqual(dummy.concurrency_limit, 6)
+            self.assertEqual(dummy.request_interval, 0,
+                             "parallel runs must drop the engine's throttle")
+
+            class Pinned(Dummy):
+                config = {"concurrency_limit": 2}
+
+            pinned = Pinned()
+            book._configure_translator(pinned)
+            self.assertEqual(pinned.concurrency_limit, 1,
+                             "an explicit per-engine limit wins")
+
+            # The wizard writes 1 when the user did not choose: it means "keep
+            # the engine default", not "run sequentially".
+            config.set("translate_parallel", 1)
+            config.commit()
+            default = Dummy()
+            book._configure_translator(default)
+            self.assertEqual(default.concurrency_limit, 1)
+            self.assertEqual(default.request_interval, 20.0)
+
+            config.set("translate_sequential", True)
+            config.commit()
+            sequential = Dummy()
+            book._configure_translator(sequential)
+            self.assertEqual(sequential.concurrency_limit, 1)
+            self.assertEqual(sequential.request_interval, 20.0)
+        finally:
+            for key, value in saved.items():
+                config.set(key, value)
+            config.commit()
+
     def test_chatgpt_body_carries_the_reasoning_switch(self):
         import json
 

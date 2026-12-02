@@ -193,6 +193,21 @@ class TocElement(Element):
 
 
 class PageElement(Element):
+    #: Link text that is a page reference, not prose: the anchor stays one
+    #: placeholder so the number (``1``, ``p. 9``, ``12–14``, ``ix``) is kept
+    #: verbatim instead of being sent to the translator.
+    _LINK_REFERENCE_TEXT = re.compile(
+        r'^\s*(?:p{1,2}\.\s*)?(.*?)\s*$', re.IGNORECASE)
+    _LINK_ROMAN = re.compile(
+        r'^m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})'
+        r'(?:ix|iv|v?i{0,3})$', re.IGNORECASE)
+    #: URLs and e-mail addresses never get translated either.
+    _LINK_URL_TEXT = re.compile(
+        r'^(?:[a-z][a-z0-9+.-]*://|www\.)'
+        r'|[^\s@]+@[^\s@]+$'
+        r'|^[^\s@]+\.[a-z]{2,}(?:[/:?#]\S*)?$',
+        re.IGNORECASE)
+
     def get_name(self):
         return get_name(self.element)
 
@@ -217,7 +232,59 @@ class PageElement(Element):
         element.tail = None
         parent.remove(element)
 
+    @classmethod
+    def _is_link_reference(cls, text):
+        """True when the link text is a page reference (``1``, ``p. ix``)."""
+        match = cls._LINK_REFERENCE_TEXT.match(text)
+        body = match.group(1) if match else text
+        if re.fullmatch(r'\d+(?:\s*[–—-]\s*\d+)?', body):
+            return True
+        return bool(body) and bool(cls._LINK_ROMAN.fullmatch(body))
+
+    def _reserve_wrapped_link(self, element):
+        """Reserve an anchor as an opening/closing placeholder *pair*.
+
+        The link text stays in the segment, so it is translated, and the tag
+        is re-inserted around the translation. Returns ``False`` for links
+        whose text must not be touched (page references, URLs) or that have no
+        text at all (image anchors): the caller reserves those whole, as
+        before. Layout tags are reserved as a whole for the same reason.
+        """
+        if get_name(element) != 'a':
+            return False
+        text = trim(''.join(element.itertext()))
+        if not any(char.isalpha() for char in text):
+            return False
+        if self._is_link_reference(text) or self._LINK_URL_TEXT.match(text):
+            return False
+        opening = copy.deepcopy(element)
+        opening.text = None
+        for child in list(opening):
+            opening.remove(child)
+        opening = get_string(opening, True).strip()
+        if opening.endswith('/>'):
+            opening = opening[:-2].rstrip() + '>'
+        elif opening.endswith('</%s>' % get_name(element)):
+            opening = opening[:-len('</%s>' % get_name(element))]
+        closing = '</%s>' % get_name(element)
+        start_id = len(self.reserve_elements)
+        end_id = start_id + 1
+        self.reserve_elements.append(('open', opening, end_id))
+        self.reserve_elements.append(('close', closing, start_id))
+        element.text = self.placeholder[0].format(
+            format(start_id, '05')) + (element.text or '')
+        end_marker = self.placeholder[0].format(format(end_id, '05'))
+        children = element.getchildren()
+        if children:
+            children[-1].tail = (children[-1].tail or '') + end_marker
+        else:
+            element.text += end_marker
+        return True
+
     def get_content(self):
+        # Called twice per element (preparation and application): start from
+        # scratch so the placeholder ids are stable across both calls.
+        self.reserve_elements = []
         element_copy = self._element_copy()
         if self.remove_pattern is not None:
             for noise in element_copy.xpath(
@@ -226,16 +293,30 @@ class PageElement(Element):
         elements = []
         if self.reserve_pattern is not None:
             elements = element_copy.xpath(self.reserve_pattern, namespaces=ns)
-        for eid, element in enumerate(elements):
-            replacement = self.placeholder[0].format(format(eid, '05'))
+        handled = set()
+        for element in elements:
+            target = element
             if get_name(element) in ('sub', 'sup'):
                 parent = element.getparent()
-                if parent is not None and get_name(parent) == 'a' and \
+                if parent is not None and id(parent) not in handled and \
+                        get_name(parent) == 'a' and \
                         parent.text is None and element.tail is None and \
                         len(parent.getchildren()) == 1:
-                    elements[eid] = element = parent
-            self.reserve_elements.append(get_string(element, True))
-            self._safe_remove(element, replacement)
+                    target = parent
+            if id(target) in handled:
+                continue
+            if target.getroottree().getroot() is not element_copy:
+                # Inside markup that was already reserved whole (e.g. a link
+                # inside <code>): its text is not part of this segment.
+                continue
+            handled.add(id(target))
+            if self._reserve_wrapped_link(target):
+                continue
+            replacement = self.placeholder[0].format(
+                format(len(self.reserve_elements), '05'))
+            self.reserve_elements.append(
+                ('whole', get_string(target, True)))
+            self._safe_remove(target, replacement)
         return trim(''.join(element_copy.itertext()))
 
     def _polish_translation(self, translation):
@@ -244,6 +325,39 @@ class PageElement(Element):
         # repetition artifacts). Digits and underscores are excluded so that
         # legitimate content such as "100000000" is not silently corrupted.
         return re.sub(r'(([^\W\d_])\2{3})\2*', r'\1', translation)
+
+    def _placeholder_pattern(self, rid):
+        return re.compile(self.placeholder[1].format(
+            r'\s*'.join(format(rid, '05'))))
+
+    def _restore_reserve_elements(self, translation):
+        """Put the reserved markup back in place of its placeholders.
+
+        A translated link arrives as a *pair* of placeholders around the text.
+        If the model dropped, duplicated or swapped one of them, return
+        ``None``: the caller then leaves the element untranslated, because
+        unbalanced markup would either be invalid XHTML or lose the link.
+        """
+        for rid, entry in enumerate(self.reserve_elements):
+            if entry[0] != 'open':
+                continue
+            close_id = entry[2]
+            opens = list(self._placeholder_pattern(rid).finditer(translation))
+            closes = list(
+                self._placeholder_pattern(close_id).finditer(translation))
+            if not opens and not closes:
+                # The pair was in the segment, so both missing means the model
+                # dropped it: applying the text would silently lose the link.
+                return None
+            if len(opens) != 1 or len(closes) != 1 or \
+                    opens[0].start() > closes[0].start():
+                return None
+        # The replacement is markup: pass it through a function so backslashes
+        # and group references in the attributes stay literal.
+        for rid, entry in enumerate(self.reserve_elements):
+            translation = self._placeholder_pattern(rid).sub(
+                lambda _match, markup=entry[1]: markup, translation)
+        return translation
 
     def _create_new_element(
             self, name, content='', copy_attrs=True, excluding_attrs=[]):
@@ -293,12 +407,11 @@ class PageElement(Element):
 
         # Escape the markups (<m id=1 />) to replace escaped markups.
         translation = xml_escape(translation)
-        for rid, element in enumerate(self.reserve_elements):
-            pattern = self.placeholder[1].format(
-                r'\s*'.join(format(rid, '05')))
-            # Prevent processe any backslash escapes in the replacement.
-            translation = re.sub(
-                xml_escape(pattern), lambda _: element, translation)
+        translation = self._restore_reserve_elements(translation)
+        if translation is None:
+            # A link placeholder pair did not survive the translation: keep
+            # the original element rather than writing broken markup.
+            return
         translation = self._polish_translation(translation)
 
         element_name = get_name(self.element)

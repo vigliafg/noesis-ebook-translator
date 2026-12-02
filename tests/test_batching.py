@@ -148,6 +148,38 @@ class JsonRepairTest(unittest.TestCase):
             openrouter_mod.OpenRouterTranslate.set_config(saved_config)
 
 
+class BatchReasoningTest(unittest.TestCase):
+    """gpt-oss/o1/deepseek-reasoner require reasoning: never send a disable."""
+
+    def test_mandatory_model_gets_the_lowest_effort(self):
+        import json
+
+        saved_config = dict(openrouter_mod.OpenRouterTranslate.config)
+        saved_request = openrouter_mod.request
+        body: dict = {}
+
+        def fake_request(**params):
+            body.update(json.loads(params["data"]))
+            return ('{"choices": [{"message": '
+                    '{"content": "{\\"0\\": \\"uno\\"}"}}]}')
+
+        openrouter_mod.request = fake_request
+        try:
+            openrouter_mod.OpenRouterTranslate.set_config(
+                {"api_keys": ["k"], "model": "openai/gpt-oss-120b"})
+            translator = openrouter_mod.OpenRouterTranslate()
+            translator.set_source_lang("English")
+            translator.set_target_lang("Italian")
+            # What the batch phase sets before issuing the requests.
+            translator.reasoning = translator.reasoning_off()
+            self.assertEqual(translator.translate_batch(["one"]), ["uno"])
+            self.assertEqual(body["reasoning"], {"effort": "low"})
+            self.assertEqual(body["reasoning_effort"], "low")
+        finally:
+            openrouter_mod.request = saved_request
+            openrouter_mod.OpenRouterTranslate.set_config(saved_config)
+
+
 class GlossaryTest(unittest.TestCase):
     """The term base must reach both the per-segment and the batch path."""
 

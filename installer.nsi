@@ -3,7 +3,7 @@
 ;
 ; Usage:
 ;   makensis installer.nsi
-;   makensis /DVERSION=0.10.0 installer.nsi
+;   makensis /DVERSION=0.11.0 installer.nsi
 ;
 ; Produces: NoesisEbookTranslator-${VERSION}-setup.exe
 ; -------------------------------------------------------------------
@@ -15,7 +15,7 @@
 ; Configurable defines (override with /D on the command line)
 ; -------------------------------------------------------------------
 !ifndef VERSION
-  !define VERSION "0.10.0"
+  !define VERSION "0.11.0"
 !endif
 
 !define PRODUCT_NAME      "Noesis Ebook Translator"

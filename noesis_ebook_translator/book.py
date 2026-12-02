@@ -201,6 +201,8 @@ def _apply_translation_defaults(translator) -> None:
     (``reasoning_supported``, currently OpenRouter) are asked to skip the
     model's internal reasoning. It cost 2.5x the wall time and 3.5x the money
     for no quality gain in the speed test. A per-engine ``reasoning`` wins.
+    Mandatory-reasoning models cannot be disabled: the engine's
+    ``reasoning_off`` asks for the lowest effort instead of a plain disable.
     """
     config = get_config()
     engine_config = getattr(translator, "config", None) or {}
@@ -220,29 +222,54 @@ def _apply_translation_defaults(translator) -> None:
     reasoning = config.get("translate_reasoning")
     if reasoning is None:
         return
-    translator.reasoning = ({"enabled": bool(reasoning)}
-                            if isinstance(reasoning, bool) else reasoning)
+    if isinstance(reasoning, bool):
+        off = getattr(translator, "reasoning_off", None)
+        if reasoning:
+            translator.reasoning = {"enabled": True}
+        else:
+            # Not always ``{"enabled": false}``: mandatory-reasoning endpoints
+            # (gpt-oss on OpenRouter, o1, deepseek-reasoner) answer 400 to a
+            # disable request, so the engine asks for the lowest effort.
+            translator.reasoning = (
+                off() if callable(off) else {"enabled": False})
+    else:
+        translator.reasoning = reasoning
 
 
 def _configure_translator(translator) -> None:
     """Apply the run-level settings that live outside the engine preferences.
 
-    Two rules that the per-engine config cannot express, because they depend on
-    the *mode* of the run:
+    Three rules that the per-engine config cannot express, because they depend
+    on the *mode* of the run:
 
     * parallel means "no artificial throttle": the OpenAI family defaults to
       20 s between requests, which made the concurrency knob pointless (745 s
       vs 112 s on a chapter). Sequential keeps the engine's own interval, which
       is what protects the free/rate-limited services;
+    * parallel also means the configured worker count (``translate_parallel``,
+      8 by default). The GUI used to apply it from ``main.py`` only, so every
+      headless run (CLI and agent layer) silently stayed on the engine's own
+      default — one batch at a time on OpenRouter. A value of ``1`` means "not
+      configured": the wizard writes it when the user did not choose, and the
+      dedicated sequential switch pins ``concurrency_limit=1`` explicitly;
     * batching needs a request budget that fits a whole batch (see
       ``apply_max_tokens``); without it a reasoning model truncates the JSON.
     """
     config = get_config()
+    engine_config = getattr(translator, "config", None) or {}
     try:
         concurrency = int(getattr(translator, "concurrency_limit", 0) or 0)
     except (TypeError, ValueError):  # pragma: no cover - defensive
         concurrency = 0
-    engine_config = getattr(translator, "config", None) or {}
+    if (not config.get("translate_sequential", True)
+            and "concurrency_limit" not in engine_config):
+        try:
+            parallel = int(config.get("translate_parallel") or 0)
+        except (TypeError, ValueError):  # pragma: no cover - defensive
+            parallel = 0
+        if parallel > 1:
+            translator.concurrency_limit = parallel
+            concurrency = parallel
     if concurrency > 1 and "request_interval" not in engine_config:
         translator.request_interval = 0
     if hasattr(translator, "batch_max_tokens"):

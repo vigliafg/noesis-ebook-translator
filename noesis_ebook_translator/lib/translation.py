@@ -236,7 +236,8 @@ class Translation:
         ``texts``; empty entries mean "still missing" and the caller reports
         them per segment instead of failing the whole run.
 
-        The model's reasoning is switched off for the request: it is billed as
+        The model's reasoning is switched off for the request (or kept at the
+        lowest effort when the endpoint makes it mandatory): it is billed as
         output, and inside a batch it eats the completion budget until the JSON
         is truncated (measured: 4 of 6 replies with ``finish_reason=length``).
         The engine restores its own setting afterwards.
@@ -309,10 +310,13 @@ class Translation:
         # completion budget thinking and the JSON comes back truncated
         # (measured: 4 of 6 replies with finish_reason=length). One switch for
         # the whole phase, not per request, so a concurrent batch never races
-        # with the restore.
+        # with the restore. ``reasoning_off`` keeps the request valid on
+        # endpoints where reasoning is mandatory (a plain disable is HTTP 400).
         reasoning = getattr(self.translator, 'reasoning', None)
         if getattr(self.translator, 'reasoning_supported', False):
-            self.translator.reasoning = {'enabled': False}
+            off = getattr(self.translator, 'reasoning_off', None)
+            self.translator.reasoning = (
+                off() if callable(off) else {'enabled': False})
 
         batches = [paragraphs[index:index + batch_size]
                    for index in range(0, len(paragraphs), batch_size)]

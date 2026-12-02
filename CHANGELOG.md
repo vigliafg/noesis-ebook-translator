@@ -9,6 +9,27 @@ la storia completa è nei commit (`git log`).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-02
+
+**Motore: reasoning obbligatorio, batch paralleli e link tradotti.** Correzioni
+emerse da un run reale su OpenRouter con `openai/gpt-oss-120b`.
+
+- **Reasoning obbligatorio**: i modelli che non accettano
+  `reasoning: {"enabled": false}` (gpt-oss, o1, deepseek-reasoner su OpenRouter)
+  ricevono `{"effort": "low"}`. La correzione vale per il batching, la via
+  per-segmento, il judge di qualità e l'analisi del genere: prima ogni chiamata
+  tornava HTTP 400.
+- **Batch paralleli**: `translate_epub` applica `translate_parallel` (default 8)
+  anche alle run headless, che prima restavano a un batch alla volta; un limite
+  per-engine esplicito e la modalità sequenziale continuano ad avere la
+  precedenza.
+- **Testo nei link tradotto**: il testo di un `<a>` non è più invisibile al
+  motore. Titoli di capitolo, indice stampato e cross-reference vengono tradotti
+  mantenendo il tag e l'`href`; numeri di pagina, URL ed email restano invariati.
+  Se il modello perde la coppia di placeholder, l'elemento resta in lingua
+  originale invece di produrre XHTML non valido.
+- Il prompt degli engine LLM chiede esplicitamente di conservare i placeholder.
+
 ## [0.10.0] - 2026-10-26
 
 **Prima release pubblica.** Installabili per Windows x64 (installer), macOS

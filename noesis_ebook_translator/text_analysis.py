@@ -302,13 +302,15 @@ def make_runner(engine: str | None, model: str, api_key: str, *,
     else:
         config.pop("endpoint", None)
     # The analysis is a single JSON reply: reasoning only adds latency and
-    # output tokens (see the speed test). Only for engines that accept the field.
-    if getattr(engine_class, "reasoning_supported", False):
-        config["reasoning"] = {"enabled": False}
+    # output tokens (see the speed test). Only for engines that accept the
+    # field; mandatory-reasoning endpoints keep it on at the lowest effort.
     probe_class = type(
         f"Analysis{engine_class.__name__}", (engine_class,),
         {"config": config, "model": model})
     probe = probe_class()
+    if getattr(engine_class, "reasoning_supported", False):
+        off = getattr(probe, "reasoning_off", None)
+        probe.reasoning = off() if callable(off) else {"enabled": False}
     probe.set_source_lang(source_lang)
     probe.set_target_lang(target_lang)
     probe.prompt = ANALYSIS_INSTRUCTIONS

@@ -112,6 +112,24 @@ class Base:
             return self.api_keys.pop(0)
         return None
 
+    #: Model-name fragments whose endpoint makes reasoning mandatory: asking
+    #: to disable it is an HTTP 400, so the cheapest effort is used instead.
+    reasoning_mandatory = ()
+
+    def reasoning_off(self) -> dict:
+        """The cheapest *valid* reasoning switch for this engine's model.
+
+        The app asks reasoning-capable engines to skip it while translating:
+        it is billed as output and made short segments slow. Some endpoints
+        (``openai/gpt-oss-120b`` on OpenRouter, o1, deepseek-reasoner) make it
+        mandatory and answer 400 to ``{"enabled": false}``, so those get the
+        lowest effort instead of a disable request.
+        """
+        model = getattr(self, 'model', '') or ''
+        if any(tag in model for tag in self.reasoning_mandatory):
+            return {'effort': 'low'}
+        return {'enabled': False}
+
     def swap_api_key(self):
         """Change the API key if the previous one cannot be used."""
         if self.api_key not in self.bad_api_keys:

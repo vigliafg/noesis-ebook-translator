@@ -108,8 +108,10 @@ APP_DEFAULTS: dict[str, Any] = {
     "export_edition": "original",
     "output_dir": "",
     # Reserve anchors/links so navigation targets and footnote references survive
-    # translation. Emphasis tags (em/i/b/…) are intentionally NOT reserved: their
-    # text must be translated, so the tag is dropped in favour of correct text.
+    # translation. The engine keeps the tag and translates the visible link text
+    # (page references and URLs stay verbatim); emphasis tags (em/i/b/…) are
+    # intentionally NOT reserved: their text must be translated, so the tag is
+    # dropped in favour of correct text.
     # The engine also reserves img/code/br/hr/sub/sup/kbd/abbr/wbr/var/canvas/
     # svg/script/style/math by default. Add more via the `reserve_rules` setting.
     "reserve_rules": ["a"],

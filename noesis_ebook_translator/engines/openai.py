@@ -90,6 +90,12 @@ class ChatgptTranslate(GenAI):
         if self.merge_enabled:
             prompt += (' Ensure that placeholders matching the pattern '
                        '{{id_\\d+}} in the content are retained.')
+        else:
+            # Reserved inline markup (links, images, code) arrives as these
+            # tokens: a dropped token loses the tag or leaves the link text in
+            # the source language.
+            prompt += (' Keep every placeholder like {{id_00001}} in the '
+                       'content unchanged.')
         return prompt
 
     def get_headers(self):

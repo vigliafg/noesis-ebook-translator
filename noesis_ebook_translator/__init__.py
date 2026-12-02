@@ -24,7 +24,7 @@ APP_NAME = "Noesis Ebook Translator"
 #: tuple is the verbatim engine's version, used by ``lib/config.py`` migrations,
 #: the cache metadata and the engine User-Agent. Never change it to match the
 #: app release.
-APP_VERSION = "0.10.0"
+APP_VERSION = "0.11.0"
 
 #: Verbatim engine version. Kept in sync with the plugin's tuple shape.
 version = (2, 4, 2)

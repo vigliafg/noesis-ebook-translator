@@ -1,21 +1,21 @@
-# Release checklist — 0.10.0
+# Release checklist — 0.11.0
 
 La release è **non firmata**: macOS richiede click destro → Apri e Windows può
 mostrare SmartScreen. Le note di release sono quelle generate da GitHub.
 
-**Convenzione**: come le release di `noesis-pdf-cloner`, il tag è `v0.10.0`, il
+**Convenzione**: come le release di `noesis-pdf-cloner`, il tag è `v0.11.0`, il
 nome della release è il tag, gli asset non hanno la versione nel nome e la
 release viene **pubblicata automaticamente** alla fine della build. Non ci sono
-release candidate per la 0.10.0.
+release candidate per la 0.11.0.
 
 ## 0. Prima di taggare
 
-- [ ] `APP_VERSION` in `noesis_ebook_translator/__init__.py` = `0.10.0`.
-- [ ] `pyproject.toml` e il default di `installer.nsi` = `0.10.0`.
-- [ ] `CHANGELOG.md` ha una sezione `## [0.10.0] - AAAA-MM-GG`.
+- [ ] `APP_VERSION` in `noesis_ebook_translator/__init__.py` = `0.11.0`.
+- [ ] `pyproject.toml` e il default di `installer.nsi` = `0.11.0`.
+- [ ] `CHANGELOG.md` ha una sezione `## [0.11.0] - AAAA-MM-GG`.
 - [ ] `README.md` e `docs/site/docs/{en,it}/install.md` hanno i nomi degli asset.
 - [ ] `THIRD_PARTY_NOTICES.md` e `LICENSES/` aggiornati.
-- [ ] `ENGINE_SOURCE.json` invariato (nessuna modifica al motore).
+- [ ] `ENGINE_SOURCE.json` aggiornato se il motore è stato risincronizzato dal fork.
 - [ ] `python -m unittest discover -s tests -v` verde.
 - [ ] `python tools/scenario_harness.py` verde.
 - [ ] `cd docs/site && mkdocs build --strict` verde.
@@ -58,15 +58,15 @@ Per ogni piattaforma:
 Problemi bloccanti: crash all'avvio, lettore full che non apre un EPUB, export
 PDF/DOCX assente, cache persa, installer che non disinstalla, artefatto corrotto.
 
-## 3. Release finale 0.10.0
+## 3. Release finale 0.11.0
 
 ```bash
-git tag v0.10.0
-git push origin v0.10.0
+git tag v0.11.0
+git push origin v0.11.0
 ```
 
-- [ ] La guardia accetta il tag solo con `APP_VERSION == 0.10.0`.
-- [ ] Il job `release` pubblica automaticamente la release `v0.10.0`.
+- [ ] La guardia accetta il tag solo con `APP_VERSION == 0.11.0`.
+- [ ] Il job `release` pubblica automaticamente la release `v0.11.0`.
 - [ ] Gli asset sono: setup Windows, ZIP portatile Windows, DMG arm64/x64,
       deb, rpm, AppImage.
 - [ ] Controllare che i link download del README risolvano.

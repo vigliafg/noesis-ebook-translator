@@ -217,7 +217,7 @@ e, se le dipendenze sono presenti, **DOCX** (`python-docx`) e **PDF**
 
 Le release sono pubblicate su
 [GitHub Releases](https://github.com/vigliafg/noesis-ebook-translator/releases).
-La 0.10.0 è la prima release pubblica:
+L'ultima release è la 0.11.0 (la prima pubblica è stata la 0.10.0):
 
 | Piattaforma | File | Note |
 | --- | --- | --- |
@@ -243,7 +243,7 @@ Se Chromium non parte su un host senza user namespace, avviare con
 `QTWEBENGINE_DISABLE_SANDBOX=1` (solo rimedio diagnostico: riduce l'isolamento
 del browser).
 
-La versione dell'**app** (0.10.0) è separata da quella del **motore** verbatim
+La versione dell'**app** (0.11.0) è separata da quella del **motore** verbatim
 (v2.4.2), visibile in *Info → Versione motore*: le migrazioni della
 configurazione continuano a usare la versione del motore.
 
@@ -367,12 +367,12 @@ runner nativi (PyInstaller non fa cross-compile). La spec è
 
 Il workflow `.github/workflows/release.yml` parte manualmente da
 **Actions → release → Run workflow** (solo build, nessuna pubblicazione) oppure
-al push del tag `v<APP_VERSION>` (per la 0.10.0: `v0.10.0`). La release viene
+al push del tag `v<APP_VERSION>` (per la 0.11.0: `v0.11.0`). La release viene
 **pubblicata automaticamente** (stessa convenzione delle release di
 `noesis-pdf-cloner`): nome = tag, note generate da GitHub, nessuna draft. Ogni
 artefatto viene collaudato con `--self-test` e `--self-test-reader` prima di
-essere caricato. Per la 0.10.0 non si usano release candidate: il dry-run
-produce gli artefatti da provare, poi si tagga direttamente `v0.10.0`.
+essere caricato. Per la 0.11.0 non si usano release candidate: il dry-run
+produce gli artefatti da provare, poi si tagga direttamente `v0.11.0`.
 
 ### Build locale (opzionale)
 
@@ -386,8 +386,8 @@ produce gli artefatti da provare, poi si tagga direttamente `v0.10.0`.
 Su Linux:
 
 ```bash
-packaging/linux/build-appimage.sh 0.10.0 NoesisEbookTranslator-x86_64.AppImage
-VERSION=0.10.0 nfpm package -f packaging/linux/nfpm-deb.yaml -p deb -t dist/
+packaging/linux/build-appimage.sh 0.11.0 NoesisEbookTranslator-x86_64.AppImage
+VERSION=0.11.0 nfpm package -f packaging/linux/nfpm-deb.yaml -p deb -t dist/
 ```
 
 La build locale usa le Qt del sistema se non sono installate da pip; per

@@ -62,6 +62,12 @@ class OpenRouterTranslate(ChatgptTranslate):
     #: know the field answers 400, so no engine gets it unless it says so.
     reasoning_supported = True
 
+    #: Model families that make reasoning mandatory on OpenRouter: a
+    #: ``{"enabled": false}`` request is answered with HTTP 400 ("Reasoning is
+    #: mandatory for this endpoint and cannot be disabled"). ``reasoning_off``
+    #: sends the cheapest effort for these and the plain disable for the rest.
+    reasoning_mandatory = ('gpt-oss', 'o1', 'deepseek-reasoner')
+
     # No persona of its own: the neutral prompt of ``ChatgptTranslate`` is the
     # right default for any genre. The per-book specialisation comes from the
     # app's genre analysis (style addendum appended by ``book.translate_epub``).
@@ -94,9 +100,14 @@ class OpenRouterTranslate(ChatgptTranslate):
         body_json = json.loads(super().get_body(text))
         body_json['max_tokens'] = 8192
         # Add reasoning_effort: "low" for supported models
-        if self.model and ("gpt-oss" in self.model or "o1" in self.model or "deepseek-reasoner" in self.model):
+        if self.reasoning_effort_required():
             body_json["reasoning_effort"] = "low"
         return json.dumps(body_json)
+
+    def reasoning_effort_required(self) -> bool:
+        """True when the configured model requires reasoning to stay enabled."""
+        model = self.model or ''
+        return any(tag in model for tag in self.reasoning_mandatory)
 
     def translate_batch(self, segments):
         """
@@ -131,7 +142,7 @@ class OpenRouterTranslate(ChatgptTranslate):
         self.apply_reasoning(data)
 
         # reasoning_effort for batch too
-        if self.model and ("gpt-oss" in self.model or "o1" in self.model or "deepseek-reasoner" in self.model):
+        if self.reasoning_effort_required():
             data["reasoning_effort"] = "low"
             
         try:

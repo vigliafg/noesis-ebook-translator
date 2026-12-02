@@ -46,7 +46,9 @@ def make_engine_judge(engine: str | None = None,
     # Scoring is a single number: reasoning adds tokens and latency without
     # improving the verdict, and the judge runs once per sampled segment.
     if getattr(translator, "reasoning_supported", False):
-        translator.reasoning = {"enabled": False}
+        off = getattr(translator, "reasoning_off", None)
+        translator.reasoning = (
+            off() if callable(off) else {"enabled": False})
 
     def judge(source: str, translation: str) -> float:
         prompt = _PROMPT.format(source=source, translation=translation)

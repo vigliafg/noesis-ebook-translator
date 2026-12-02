@@ -1,6 +1,7 @@
 # Install
 
-The first public release is **0.10.0**. Download the file for your platform
+The first public release was **0.10.0**; the latest is **0.11.0**. Download the
+file for your platform
 from [GitHub Releases](https://github.com/vigliafg/noesis-ebook-translator/releases).
 
 | Platform | File |
@@ -51,7 +52,7 @@ want a clean slate.
 
 ## Versions
 
-The application version (`0.10.0`) is separate from the verbatim engine version
+The application version (`0.11.0`) is separate from the verbatim engine version
 (`v2.4.2`). You can see both in **Info → About**. The engine version is used for
 configuration migrations and cache metadata and does not change with the app
 release.
