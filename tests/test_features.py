@@ -475,8 +475,8 @@ class TestWidgets(unittest.TestCase):
 class TestReaderLayout(unittest.TestCase):
     """Reader-first layout: TOC on demand, reader toolbar, both-viewport zoom."""
 
-    @staticmethod
-    def _window(book: str):
+    @classmethod
+    def _window(cls, book: str):
         from PyQt6.QtWidgets import QApplication
 
         from noesis_ebook_translator import appconfig
@@ -484,7 +484,9 @@ class TestReaderLayout(unittest.TestCase):
 
         # The app must exist *before* the first QWidget (MainWindow) is built,
         # so these tests also run on their own, not just after another GUI test.
-        app = QApplication.instance() or QApplication(["noesis-reader-layout"])
+        # Keep a reference on the class: a local QApplication can be garbage
+        # collected when ``_window`` returns, which destroys every widget.
+        cls._app = QApplication.instance() or QApplication(["noesis-reader-layout"])
         appconfig.ensure_defaults()
         window = main.MainWindow()
         window._apply_source(book)
@@ -599,7 +601,9 @@ class TestReaderLayout(unittest.TestCase):
         app = QApplication.instance() or QApplication(["noesis-reader-notoc"])
         try:
             reader = window.reader
-            self.assertEqual(reader.toc.topLevelItemCount(), 0)
+            # EbookLib < 0.21 yields an empty tree; 0.21 synthesises a single
+            # fallback entry. What matters here is the toggle, not the count.
+            self.assertLessEqual(reader.toc.topLevelItemCount(), 1)
             window.on_toggle_toc(True)
             app.processEvents()
             self.assertTrue(reader.toc_visible())
